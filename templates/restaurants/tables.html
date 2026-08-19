@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Stollar{% endblock %}
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+    <div class="main-content">
+        <h1 class="font-bold mb-3">Stollar va QR kodlar</h1>
+        <div class="grid grid-2">
+            <div class="card card-body">
+                <h3 class="font-bold mb-3">Yangi stol</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="form-group">
+                        <label class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">Qo'shish</button>
+                </form>
+            </div>
+            <div>
+                <div class="grid grid-2">
+                    {% for table in tables %}
+                    <div class="card card-body text-center">
+                        <h3 class="font-bold">Stol #{{ table.number }}</h3>
+                        <p class="text-muted">{{ table.seats }} o'rindiq</p>
+                        {% if table.qr_code %}
+                        <img src="{{ table.qr_code.url }}" alt="QR" style="width: 120px; margin: 1rem auto;">
+                        {% endif %}
+                        <a href="{% url 'restaurants:table_order' restaurant.slug table.number %}" class="btn btn-secondary btn-sm">Menyu havolasi</a>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">Stollar yo'q</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

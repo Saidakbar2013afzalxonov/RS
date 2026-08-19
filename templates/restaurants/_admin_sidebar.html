@@ -1,0 +1,35 @@
+<aside class="sidebar admin-sidebar">
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-logo">{{ restaurant.name|slice:":1"|upper }}</div>
+        <div class="sidebar-brand-info">
+            <div class="sidebar-brand-name">{{ restaurant.name }}</div>
+            <div class="sidebar-brand-role">Boshqaruv paneli</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="{% url 'restaurants:admin_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <span class="sidebar-link-icon">📊</span> Boshqaruv
+        </a>
+        <a href="{% url 'menu:manage' %}" class="sidebar-link {% if request.resolver_match.url_name == 'manage' %}active{% endif %}">
+            <span class="sidebar-link-icon">📋</span> Menyu
+        </a>
+        <a href="{% url 'orders:admin_orders' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_orders' %}active{% endif %}">
+            <span class="sidebar-link-icon">🛒</span> Buyurtmalar
+        </a>
+        <a href="{% url 'restaurants:manage_tables' %}" class="sidebar-link {% if request.resolver_match.url_name == 'manage_tables' %}active{% endif %}">
+            <span class="sidebar-link-icon">🪑</span> Stollar
+        </a>
+        <a href="{% url 'restaurants:manage_staff' %}" class="sidebar-link {% if request.resolver_match.url_name == 'manage_staff' %}active{% endif %}">
+            <span class="sidebar-link-icon">👨‍🍳</span> Oshpazlar
+        </a>
+        <a href="{% url 'menu:promotions' %}" class="sidebar-link {% if request.resolver_match.url_name == 'promotions' %}active{% endif %}">
+            <span class="sidebar-link-icon">🎁</span> Aksiyalar
+        </a>
+        <a href="{% url 'restaurants:analytics' %}" class="sidebar-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+            <span class="sidebar-link-icon">📈</span> Analitika
+        </a>
+        <a href="{% url 'restaurants:edit' %}" class="sidebar-link {% if request.resolver_match.url_name == 'edit' %}active{% endif %}">
+            <span class="sidebar-link-icon">⚙️</span> Sozlamalar
+        </a>
+    </nav>
+</aside>

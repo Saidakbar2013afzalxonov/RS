@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Analitika{% endblock %}
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+    <div class="main-content">
+        <h1 class="font-bold mb-3">Analitika</h1>
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ avg_rating }}</div>
+                <div class="stat-label">O'rtacha reyting</div>
+            </div>
+        </div>
+        <h2 class="font-bold mb-2">Haftalik daromad</h2>
+        <div class="card card-body mb-4">
+            <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 200px;">
+                {% for day in daily_revenue %}
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                    <div style="background: var(--primary); width: 100%; border-radius: 8px 8px 0 0; height: {% if day.revenue %}{{ day.revenue|floatformat:0 }}%{% else %}4px{% endif %}; max-height: 180px; min-height: 4px;"></div>
+                    <span style="font-size: 0.75rem; margin-top: 0.5rem;">{{ day.date }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <h2 class="font-bold mb-2">Top taomlar</h2>
+        <div class="card">
+            {% for item in top_items %}
+            <div style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--gray-100);">
+                {{ item.items__menu_item__name|default:"Noma'lum" }} — {{ item.count }} marta
+            </div>
+            {% empty %}
+            <div class="empty-state"><p>Ma'lumot yo'q</p></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

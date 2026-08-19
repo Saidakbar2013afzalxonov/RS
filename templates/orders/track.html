@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Buyurtma #{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container" style="max-width: 640px;">
+        <div class="text-center mb-4">
+            <h1 class="font-bold">Buyurtma #{{ order.order_number }}</h1>
+            <span class="status-badge status-{{ order.status }} mt-2" style="display: inline-block;">{{ order.get_status_display }}</span>
+            {% if order.estimated_time %}
+            <p class="text-muted mt-2">Taxminiy vaqt: ~{{ order.estimated_time }} daqiqa</p>
+            {% endif %}
+        </div>
+
+        <div class="card card-body mb-4">
+            <h3 class="font-bold mb-2">Buyurtma tarkibi</h3>
+            {% for item in order.items.all %}
+            <div class="flex-between" style="padding: 0.5rem 0; border-bottom: 1px solid var(--gray-100);">
+                <span>{{ item.quantity }}x {{ item.menu_item.name }}</span>
+                <span>{{ item.subtotal|floatformat:0 }} so'm</span>
+            </div>
+            {% endfor %}
+            <div class="flex-between mt-2 font-bold">
+                <span>Jami</span>
+                <span class="text-primary">{{ order.total|floatformat:0 }} so'm</span>
+            </div>
+        </div>
+
+        <div class="timeline">
+            {% with statuses="pending,confirmed,preparing,ready,completed"|make_list %}
+            {% endwith %}
+            {% for status, label in order.Status.choices %}
+            {% if status != 'cancelled' and status != 'delivered' %}
+            <div class="timeline-step {% if order.status == status %}active{% elif order.status == 'completed' or order.status == 'delivered' %}done{% endif %}">
+                <strong>{{ label }}</strong>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="{% url 'restaurants:detail' order.restaurant.slug %}" class="btn btn-secondary">Restoranga qaytish</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+setInterval(function() { location.reload(); }, 15000);
+</script>
+{% endblock %}

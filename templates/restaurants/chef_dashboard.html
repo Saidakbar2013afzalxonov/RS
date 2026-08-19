@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Oshxona{% endblock %}
+{% block content %}
+<div class="kitchen-display-page">
+    <div class="kitchen-topbar">
+        <div class="container">
+            <div class="kitchen-topbar-inner">
+                <h1>🍳 {{ restaurant.name }} — Oshxona</h1>
+                <span class="kitchen-refresh-badge">🔄 30s da yangilanadi</span>
+            </div>
+            <div class="kitchen-chef-stats">
+                <div class="kchef-stat"><span>{{ chef_stats.today_total }}</span> Bugungi buyurtma</div>
+                <div class="kchef-stat"><span>{{ chef_stats.active_total }}</span> Faol buyurtma</div>
+                <div class="kchef-stat"><span>{{ chef_stats.ready_total }}</span> Tayyorlar</div>
+                <div class="kchef-stat"><span>{{ chef_stats.completed_today }}</span> Bugun yakunlangan</div>
+            </div>
+            <div class="kitchen-chef-tabs">
+                <a href="?view=active" class="kchef-tab {% if view_filter == 'active' %}active{% endif %}">Faol buyurtmalar</a>
+                <a href="?view=ready" class="kchef-tab {% if view_filter == 'ready' %}active{% endif %}">Tayyor buyurtmalar</a>
+                <a href="?view=done" class="kchef-tab {% if view_filter == 'done' %}active{% endif %}">Yakunlanganlar</a>
+            </div>
+        </div>
+    </div>
+    <div class="container" style="padding:1.5rem 1rem 3rem;">
+        <div class="kitchen-grid">
+            {% for order in active_orders %}
+            <div class="kitchen-card {% if order.status == 'confirmed' %}kitchen-card-urgent{% endif %}">
+
+                <!-- Card header -->
+                <div class="kitchen-card-header">
+                    <div class="kitchen-card-title">
+                        <span class="kitchen-order-num">#{{ order.order_number }}</span>
+                        {% if order.table %}
+                        <span class="kitchen-table-tag">🪑 {{ order.table.number }}-stol</span>
+                        {% endif %}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="kitchen-timer">⏱ {{ order.created_at|timesince }} oldin</span>
+                        <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    </div>
+                </div>
+
+                <!-- Items list -->
+                <ul class="kitchen-items-list">
+                    {% for item in order.items.all %}
+                    <li class="kitchen-item">
+                        <div class="kitchen-item-info">
+                            <span class="kitchen-item-qty">{{ item.quantity }}×</span>
+                            <span class="kitchen-item-name">{{ item.menu_item.name }}</span>
+                        </div>
+                        <div class="kitchen-item-status-track">
+                            <form method="post" action="{% url 'restaurants:chef_update_item' item.id %}">
+                                {% csrf_token %}
+                                {% if item.status == 'pending' %}
+                                    <button type="submit" name="status" value="preparing" class="item-track-btn itb-preparing">🔥 Boshlash</button>
+                                {% elif item.status == 'preparing' %}
+                                    <button type="submit" name="status" value="ready" class="item-track-btn itb-ready">✅ Tayyor</button>
+                                {% elif item.status == 'ready' %}
+                                    <button type="submit" name="status" value="served" class="item-track-btn itb-served">🍽 Berildi</button>
+                                {% else %}
+                                    <span class="item-done-badge">✓ Berildi</span>
+                                {% endif %}
+                            </form>
+                            <span class="item-status-dot item-dot-{{ item.status }}"></span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <!-- Order action -->
+                <div class="kitchen-order-footer">
+                    <form method="post" action="{% url 'restaurants:chef_update_order' order.id %}">
+                        {% csrf_token %}
+                        {% if order.status == 'confirmed' %}
+                            <button type="submit" name="status" value="preparing" class="kitchen-action-btn kab-prepare">
+                                🔥 Tayyorlashni boshlash
+                            </button>
+                        {% elif order.status == 'preparing' %}
+                            <button type="submit" name="status" value="ready" class="kitchen-action-btn kab-ready">
+                                ✅ Buyurtma tayyor!
+                            </button>
+                        {% elif order.status == 'ready' %}
+                            <button type="submit" name="status" value="completed" class="kitchen-action-btn kab-complete">
+                                🏁 Yakunlash
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="kitchen-empty">
+                <div style="font-size:4rem;">✅</div>
+                <p>Faol buyurtmalar yo'q</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% block extra_js %}
+<script>setTimeout(function(){ location.reload(); }, 30000);</script>
+{% endblock %}
+{% endblock %}

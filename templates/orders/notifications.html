@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Xabarlar{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container" style="max-width: 760px;">
+        <h1 class="font-bold mb-4">🔔 Xabarlar</h1>
+
+        {% if pending_reservations %}
+        <div class="notif-section mb-4">
+            <h2 class="font-bold mb-3" style="font-size:1.1rem;">📅 Kutilayotgan bronlar</h2>
+            {% for res in pending_reservations %}
+            <div class="reservation-card card card-body mb-2">
+                <div class="reservation-header">
+                    <div>
+                        <strong>{{ res.customer.get_full_name|default:res.customer.username }}</strong>
+                        <span class="text-muted"> — {{ res.date|date:"d.m.Y" }}, {{ res.time|time:"H:i" }}</span>
+                    </div>
+                    <div class="reservation-meta">
+                        <span class="badge">👥 {{ res.guests }} kishi</span>
+                        <span class="status-pill status-{{ res.status }}">{{ res.get_status_display }}</span>
+                    </div>
+                </div>
+                {% if res.special_requests %}
+                <p class="text-muted mt-1" style="font-size:0.88rem;">💬 {{ res.special_requests }}</p>
+                {% endif %}
+                <form method="post" class="reservation-reply-form mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="reservation_id" value="{{ res.id }}">
+                    <textarea name="reply_message" class="form-input" rows="2"
+                        placeholder="Masalan: Stol #3 siz uchun tayyor. Xush kelibsiz!"></textarea>
+                    <div class="flex gap-2 mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm">📨 Javob yuborish</button>
+                    </div>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="flex-between" style="gap:1rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+            <h2 class="font-bold mb-3" style="font-size:1.1rem;margin-bottom:0;">📬 Barcha xabarlar</h2>
+            {% if read_count > 0 %}
+            <form method="post" action="{% url 'orders:notifications_clear_old' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('O\\'qilgan xabarlarni o\\'chirasizmi?')">
+                    🧹 O'qilganlarni tozalash
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% if notifications %}
+        <div class="notif-list">
+            {% for notif in notifications %}
+            <div class="notif-item {% if not notif.is_read %}notif-unread{% endif %}">
+                <div class="notif-icon">🔔</div>
+                <div class="notif-body">
+                    <div class="notif-title">{{ notif.title }}</div>
+                    <div class="notif-msg">{{ notif.message }}</div>
+                    <div class="notif-time text-muted">{{ notif.created_at|timesince }} oldin</div>
+                </div>
+                <button
+                    type="button"
+                    class="notif-link-btn notif-view-btn"
+                    onclick="showNotifModal(this)"
+                    data-title="{{ notif.title|escapejs }}"
+                    data-message="{{ notif.message|escapejs }}"
+                    data-time="{{ notif.created_at|date:'d.m.Y H:i' }}"
+                >
+                    Ko'rish →
+                </button>
+                <form method="post" action="{% url 'orders:notification_delete' notif.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="notif-delete-btn" onclick="return confirm('Ushbu xabarni o\\'chirasizmi?')">
+                        O'chirish
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <p>Hech qanday xabar yo'q</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+ 
+<!-- Notification modal -->
+<div id="notifModal" class="notif-modal-overlay" style="display:none;">
+    <div class="notif-modal">
+        <div class="notif-modal-header">
+            <div class="notif-modal-title" id="notifModalTitle"></div>
+            <button type="button" class="notif-modal-close" onclick="hideNotifModal()">×</button>
+        </div>
+        <div class="notif-modal-body" id="notifModalMessage"></div>
+        <div class="notif-modal-footer">
+            <span class="notif-modal-time" id="notifModalTime"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+function showNotifModal(btn) {
+    var title = btn.getAttribute('data-title') || '';
+    var msg = btn.getAttribute('data-message') || '';
+    var time = btn.getAttribute('data-time') || '';
+
+    document.getElementById('notifModalTitle').textContent = title;
+    document.getElementById('notifModalMessage').textContent = msg;
+    document.getElementById('notifModalTime').textContent = time;
+
+    document.getElementById('notifModal').style.display = 'flex';
+}
+
+function hideNotifModal() {
+    document.getElementById('notifModal').style.display = 'none';
+}
+
+// overlay bosilganda yopiladi
+document.addEventListener('click', function(e) {
+    var modal = document.getElementById('notifModal');
+    if (!modal || modal.style.display === 'none') return;
+    if (e.target === modal) hideNotifModal();
+});
+</script>
+{% endblock %}

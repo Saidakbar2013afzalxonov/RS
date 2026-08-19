@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Buyurtma{% endblock %}
+
+{% block content %}
+<div class="page checkout-page">
+    <div class="container" style="max-width: 680px;">
+        <a href="{% url 'orders:cart' restaurant.slug %}" class="back-link">← Savatchaga qaytish</a>
+        <h1 class="font-bold mb-1" style="font-size: 1.75rem;">Buyurtmani rasmiylashtirish</h1>
+        <p class="text-muted mb-3">{{ restaurant.name }}</p>
+
+        <div class="checkout-summary card card-body mb-3">
+            <div class="flex-between">
+                <span>Buyurtma summasi</span>
+                <strong class="text-primary" style="font-size: 1.25rem;">{{ cart.total|floatformat:0 }} so'm</strong>
+            </div>
+            {% if table %}
+            <p class="mt-2" style="color: var(--success); font-weight: 600;">📍 QR orqali: Stol #{{ table.number }}</p>
+            {% endif %}
+        </div>
+
+        <div class="card card-body">
+            <form method="post" id="checkout-form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label">Buyurtma turi</label>
+                    <div class="order-type-options">
+                        {% for radio in form.order_type %}
+                        <label class="order-type-option">
+                            {{ radio.tag }}
+                            <span>{{ radio.choice_label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-group checkout-field-dine" id="field-table">
+                    <label class="form-label">Stol tanlang *</label>
+                    <input type="hidden" name="table_number" id="selected-table-input" value="{{ form.table_number.value|default:'' }}">
+                    {% if table %}
+                        <div class="selected-table-display">
+                            <span class="table-selected-chip">🪑 Stol #{{ table.number }} ({{ table.seats }} o'rin) — QR orqali tanlangan</span>
+                        </div>
+                    {% elif available_tables %}
+                        <div class="tables-grid" id="tables-grid">
+                            {% for t in available_tables_full %}
+                            <button type="button" class="table-pick-btn {% if form.table_number.value == t.number|stringformat:'s' %}selected{% endif %}"
+                                data-num="{{ t.number }}" onclick="selectTable({{ t.number }}, {{ t.seats }})">
+                                <span class="table-pick-icon">🪑</span>
+                                <span class="table-pick-num">Stol #{{ t.number }}</span>
+                                <span class="table-pick-seats">{{ t.seats }} o'rin</span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div id="table-selected-info" class="table-selected-info" style="display:none;"></div>
+                        {% if form.table_number.errors %}
+                        <div class="form-error">{{ form.table_number.errors.0 }}</div>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted">Bu restoranda mavjud stollar yo'q.</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-group checkout-field-delivery" id="field-delivery" style="display:none;">
+                    <label class="form-label">{{ form.delivery_address.label }} *</label>
+                    {{ form.delivery_address }}
+                    {% if form.delivery_address.errors %}
+                    <div class="form-error">{{ form.delivery_address.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="checkout-fields-row">
+                    <div class="form-group">
+                        <label class="form-label">{{ form.customer_name.label }}</label>
+                        {{ form.customer_name }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.customer_phone.label }}</label>
+                        {{ form.customer_phone }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ form.notes.label }}</label>
+                    {{ form.notes }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ form.promo_code.label }}</label>
+                    {{ form.promo_code }}
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg checkout-submit">
+                    ✓ Buyurtmani yuborish — {{ cart.total|floatformat:0 }} so'm
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var preSelected = "{{ form.table_number.value|default:'' }}";
+if (preSelected) {
+    document.getElementById('selected-table-input') && (document.getElementById('selected-table-input').value = preSelected);
+    var btn = document.querySelector('.table-pick-btn[data-num="' + preSelected + '"]');
+    if (btn) btn.classList.add('selected');
+}
+
+function selectTable(num, seats) {
+    document.querySelectorAll('.table-pick-btn').forEach(function(b){ b.classList.remove('selected'); });
+    var btn = document.querySelector('.table-pick-btn[data-num="' + num + '"]');
+    if (btn) btn.classList.add('selected');
+    document.getElementById('selected-table-input').value = num;
+    var info = document.getElementById('table-selected-info');
+    if (info) {
+        info.style.display = 'block';
+        info.innerHTML = '✅ Stol #' + num + ' tanlandi (' + seats + ' o\'rin)';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('checkout-form');
+    var tableField = document.getElementById('field-table');
+    var deliveryField = document.getElementById('field-delivery');
+
+    function updateFields() {
+        var selected = form.querySelector('input[name="order_type"]:checked');
+        if (!selected) return;
+        var type = selected.value;
+        if (tableField) tableField.style.display = type === 'dine_in' ? '' : 'none';
+        if (deliveryField) deliveryField.style.display = type === 'delivery' ? '' : 'none';
+    }
+
+    form.querySelectorAll('input[name="order_type"]').forEach(function(r) {
+        r.addEventListener('change', updateFields);
+    });
+    updateFields();
+});
+</script>
+{% endblock %}

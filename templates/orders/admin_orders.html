@@ -1,0 +1,424 @@
+{% extends 'base.html' %}
+{% block title %}Buyurtmalar{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Page layout ── */
+.orders-page { display: flex; flex-direction: column; gap: 0; height: 100%; }
+
+/* ── Topbar ── */
+.orders-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 2rem 1rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.orders-topbar h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
+.orders-count-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    color: #64748b;
+    border-radius: 20px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+}
+
+/* ── Filter pills ── */
+.filter-bar {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 2rem;
+    border-bottom: 1px solid #f1f5f9;
+    background: #fafbfc;
+}
+.fpill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #64748b;
+    background: white;
+    border: 1.5px solid #e2e8f0;
+    transition: all 0.18s;
+    text-decoration: none;
+}
+.fpill:hover { border-color: #94a3b8; color: #334155; }
+.fpill.active { background: #0f172a; color: white; border-color: #0f172a; }
+.fpill-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.fpill-pending   .fpill-dot { background: #f59e0b; }
+.fpill-confirmed .fpill-dot { background: #3b82f6; }
+.fpill-preparing .fpill-dot { background: #8b5cf6; }
+.fpill-ready     .fpill-dot { background: #10b981; }
+.fpill-delivered .fpill-dot { background: #06b6d4; }
+.fpill-completed .fpill-dot { background: #16a34a; }
+.fpill-cancelled .fpill-dot { background: #ef4444; }
+
+/* ── Orders grid ── */
+.orders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.25rem;
+    padding: 1.5rem 2rem;
+}
+
+/* ── Single order card ── */
+.ocard {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.06), 0 4px 24px rgba(15,23,42,0.07);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1.5px solid #f1f5f9;
+    transition: box-shadow 0.22s, transform 0.22s;
+    position: relative;
+}
+.ocard:hover {
+    box-shadow: 0 4px 12px rgba(15,23,42,0.08), 0 16px 40px rgba(15,23,42,0.12);
+    transform: translateY(-3px);
+}
+
+/* colored top stripe */
+.ocard::before {
+    content: '';
+    display: block;
+    height: 4px;
+    width: 100%;
+}
+.ocard.st-pending::before   { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
+.ocard.st-confirmed::before { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+.ocard.st-preparing::before { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+.ocard.st-ready::before     { background: linear-gradient(90deg,#10b981,#34d399); }
+.ocard.st-delivered::before { background: linear-gradient(90deg,#06b6d4,#22d3ee); }
+.ocard.st-completed::before { background: linear-gradient(90deg,#16a34a,#22c55e); }
+.ocard.st-cancelled::before { background: linear-gradient(90deg,#ef4444,#f87171); }
+
+/* ── Card header ── */
+.ocard-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 1rem 1.25rem 0.6rem;
+    gap: 0.5rem;
+}
+.ocard-num { font-size: 1.1rem; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }
+.ocard-time { font-size: 0.75rem; color: #94a3b8; margin-top: 0.15rem; }
+.ocard-badges { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+.obadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.6rem;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.obadge-table    { background: #f0f9ff; color: #0369a1; }
+.obadge-type     { background: #fff7ed; color: #c2410c; }
+.obadge-pending  { background: #fffbeb; color: #b45309; }
+.obadge-confirmed{ background: #eff6ff; color: #1d4ed8; }
+.obadge-preparing{ background: #faf5ff; color: #6d28d9; }
+.obadge-ready    { background: #f0fdf4; color: #15803d; }
+.obadge-delivered{ background: #ecfeff; color: #0e7490; }
+.obadge-completed{ background: #f0fdf4; color: #166534; }
+.obadge-cancelled{ background: #fef2f2; color: #b91c1c; }
+
+/* ── Divider ── */
+.ocard-divider { height: 1px; background: #f1f5f9; margin: 0 1.25rem; }
+
+/* ── Customer row ── */
+.ocard-customer {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1.25rem 0.5rem;
+}
+.ocard-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg,#e85d04,#f97316);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 0.85rem; font-weight: 800;
+    flex-shrink: 0;
+}
+.ocard-customer-name { font-weight: 600; font-size: 0.88rem; color: #1e293b; }
+.ocard-customer-phone { font-size: 0.78rem; color: #94a3b8; }
+
+/* ── Items ── */
+.ocard-items {
+    padding: 0.25rem 1.25rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+.ocard-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+.ocard-item-left { display: flex; align-items: center; gap: 0.5rem; }
+.ocard-item-qty {
+    min-width: 22px; height: 22px;
+    background: #e85d04; color: white;
+    border-radius: 6px; font-size: 0.72rem; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+}
+.ocard-item-name { font-size: 0.85rem; color: #334155; font-weight: 500; }
+.ocard-item-price { font-size: 0.8rem; color: #64748b; font-weight: 600; }
+
+/* ── Progress track ── */
+.ocard-progress {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1.25rem 0.6rem;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ocard-progress::-webkit-scrollbar { display: none; }
+.op-step {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.2rem; flex-shrink: 0;
+}
+.op-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #e2e8f0; border: 2px solid #e2e8f0;
+    transition: all 0.25s;
+}
+.op-step.s-done .op-dot  { background: #e85d04; border-color: #e85d04; }
+.op-step.s-now  .op-dot  {
+    background: white; border-color: #e85d04; border-width: 3px;
+    box-shadow: 0 0 0 4px rgba(232,93,4,0.15);
+}
+.op-label {
+    font-size: 0.6rem; font-weight: 600; color: #cbd5e1;
+    white-space: nowrap;
+}
+.op-step.s-done .op-label { color: #e85d04; }
+.op-step.s-now  .op-label { color: #0f172a; font-weight: 700; }
+.op-line {
+    flex: 1; min-width: 20px; height: 2px;
+    background: #e2e8f0; border-radius: 2px;
+    margin-bottom: 14px; transition: background 0.25s;
+}
+.op-line.s-done { background: #e85d04; }
+
+/* ── Footer ── */
+.ocard-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.25rem;
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+}
+.ocard-total { font-size: 1.05rem; font-weight: 800; color: #e85d04; }
+.ocard-actions { display: flex; gap: 0.45rem; align-items: center; }
+
+/* Action buttons */
+.abtn {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.52rem 1rem;
+    border-radius: 10px;
+    font-size: 0.82rem; font-weight: 700;
+    border: none; cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+}
+.abtn:hover { transform: translateY(-2px); }
+.abtn:active { transform: translateY(0) scale(0.97); }
+.abtn-confirm  { background: #3b82f6; color: white; box-shadow: 0 3px 10px rgba(59,130,246,0.35); }
+.abtn-confirm:hover  { background: #2563eb; box-shadow: 0 6px 18px rgba(59,130,246,0.45); }
+.abtn-prepare  { background: #8b5cf6; color: white; box-shadow: 0 3px 10px rgba(139,92,246,0.35); }
+.abtn-prepare:hover  { background: #7c3aed; box-shadow: 0 6px 18px rgba(139,92,246,0.45); }
+.abtn-ready    { background: #10b981; color: white; box-shadow: 0 3px 10px rgba(16,185,129,0.35); }
+.abtn-ready:hover    { background: #059669; box-shadow: 0 6px 18px rgba(16,185,129,0.45); }
+.abtn-deliver  { background: #06b6d4; color: white; box-shadow: 0 3px 10px rgba(6,182,212,0.35); }
+.abtn-deliver:hover  { background: #0891b2; box-shadow: 0 6px 18px rgba(6,182,212,0.45); }
+.abtn-complete { background: #16a34a; color: white; box-shadow: 0 3px 10px rgba(22,163,74,0.35); }
+.abtn-complete:hover { background: #15803d; box-shadow: 0 6px 18px rgba(22,163,74,0.45); }
+.abtn-cancel {
+    background: transparent; color: #ef4444;
+    border: 1.5px solid #fca5a5;
+    padding: 0.48rem 0.8rem; font-size: 0.78rem;
+    box-shadow: none;
+}
+.abtn-cancel:hover { background: #fef2f2; transform: none; }
+
+.ocard-done-tag {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.45rem 1rem; border-radius: 10px;
+    font-size: 0.82rem; font-weight: 700;
+}
+.ocard-done-tag.tag-completed { background: #f0fdf4; color: #15803d; }
+.ocard-done-tag.tag-cancelled { background: #fef2f2; color: #b91c1c; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+
+    <div class="orders-page" style="min-height:100%;overflow-y:auto;">
+        <!-- Topbar -->
+        <div class="orders-topbar">
+            <div>
+                <h1>Buyurtmalar
+                    <span class="orders-count-badge">{{ orders|length }} ta</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+            <a href="?" class="fpill {% if not status_filter %}active{% endif %}">Barchasi</a>
+            <a href="?status=pending"   class="fpill fpill-pending   {% if status_filter == 'pending'   %}active{% endif %}"><span class="fpill-dot"></span>Kutilmoqda</a>
+            <a href="?status=confirmed" class="fpill fpill-confirmed {% if status_filter == 'confirmed' %}active{% endif %}"><span class="fpill-dot"></span>Tasdiqlandi</a>
+            <a href="?status=preparing" class="fpill fpill-preparing {% if status_filter == 'preparing' %}active{% endif %}"><span class="fpill-dot"></span>Tayyorlanmoqda</a>
+            <a href="?status=ready"     class="fpill fpill-ready     {% if status_filter == 'ready'     %}active{% endif %}"><span class="fpill-dot"></span>Tayyor</a>
+            <a href="?status=delivered" class="fpill fpill-delivered {% if status_filter == 'delivered' %}active{% endif %}"><span class="fpill-dot"></span>Yetkazildi</a>
+            <a href="?status=completed" class="fpill fpill-completed {% if status_filter == 'completed' %}active{% endif %}"><span class="fpill-dot"></span>Yakunlandi</a>
+            <a href="?status=cancelled" class="fpill fpill-cancelled {% if status_filter == 'cancelled' %}active{% endif %}"><span class="fpill-dot"></span>Bekor</a>
+        </div>
+
+        <!-- Grid -->
+        <div class="orders-grid">
+        {% for order in orders %}
+
+        {% with s=order.status %}
+        <div class="ocard st-{{ s }}">
+
+            <!-- Top stripe + Header -->
+            <div class="ocard-head">
+                <div>
+                    <div class="ocard-num">#{{ order.order_number }}</div>
+                    <div class="ocard-time">🕐 {{ order.created_at|date:"d.m.Y  H:i" }}</div>
+                </div>
+                <div class="ocard-badges">
+                    {% if order.table %}
+                    <span class="obadge obadge-table">🪑 {{ order.table.number }}-stol</span>
+                    {% endif %}
+                    <span class="obadge obadge-type">{{ order.get_order_type_display }}</span>
+                    <span class="obadge obadge-{{ s }}">{{ order.get_status_display }}</span>
+                </div>
+            </div>
+
+            <div class="ocard-divider"></div>
+
+            <!-- Customer -->
+            <div class="ocard-customer">
+                <div class="ocard-avatar">{{ order.customer_name|default:order.customer|slice:":1"|upper }}</div>
+                <div>
+                    <div class="ocard-customer-name">{{ order.customer_name|default:order.customer }}</div>
+                    {% if order.customer_phone %}
+                    <div class="ocard-customer-phone">📞 {{ order.customer_phone }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Items -->
+            <div class="ocard-items">
+                {% for item in order.items.all %}
+                <div class="ocard-item-row">
+                    <div class="ocard-item-left">
+                        <span class="ocard-item-qty">{{ item.quantity }}</span>
+                        <span class="ocard-item-name">{{ item.menu_item.name }}</span>
+                    </div>
+                    <span class="ocard-item-price">{{ item.subtotal|floatformat:0 }} so'm</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="ocard-divider"></div>
+
+            <!-- Progress track -->
+            <div class="ocard-progress">
+                <!-- Manual progress steps (s = order.status) -->
+                <div class="op-step {% if s == 'pending' %}s-now{% elif s == 'confirmed' or s == 'preparing' or s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Kutish</span>
+                </div>
+                <div class="op-line {% if s == 'confirmed' or s == 'preparing' or s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}"></div>
+                <div class="op-step {% if s == 'confirmed' %}s-now{% elif s == 'preparing' or s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Tasdiqlandi</span>
+                </div>
+                <div class="op-line {% if s == 'preparing' or s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}"></div>
+                <div class="op-step {% if s == 'preparing' %}s-now{% elif s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Tayyorlanmoqda</span>
+                </div>
+                <div class="op-line {% if s == 'ready' or s == 'delivered' or s == 'completed' %}s-done{% endif %}"></div>
+                <div class="op-step {% if s == 'ready' %}s-now{% elif s == 'delivered' or s == 'completed' %}s-done{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Tayyor</span>
+                </div>
+                <div class="op-line {% if s == 'delivered' or s == 'completed' %}s-done{% endif %}"></div>
+                <div class="op-step {% if s == 'delivered' %}s-now{% elif s == 'completed' %}s-done{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Yetkazildi</span>
+                </div>
+                <div class="op-line {% if s == 'completed' %}s-done{% endif %}"></div>
+                <div class="op-step {% if s == 'completed' %}s-now{% endif %}">
+                    <div class="op-dot"></div><span class="op-label">Yakunlandi</span>
+                </div>
+            </div>
+
+            <div class="ocard-divider"></div>
+
+            <!-- Footer: total + action -->
+            <div class="ocard-foot">
+                <div class="ocard-total">{{ order.total|floatformat:0 }} so'm</div>
+
+                {% if s != 'completed' and s != 'cancelled' %}
+                <form method="post" style="display:contents;">
+                    {% csrf_token %}
+                    <input type="hidden" name="order_id" value="{{ order.id }}">
+                    <div class="ocard-actions">
+                        {% if s == 'pending' %}
+                            <button type="submit" name="status" value="confirmed" class="abtn abtn-confirm">✓ Tasdiqlash</button>
+                        {% elif s == 'confirmed' %}
+                            <button type="submit" name="status" value="preparing" class="abtn abtn-prepare">🔥 Boshlash</button>
+                        {% elif s == 'preparing' %}
+                            <button type="submit" name="status" value="ready" class="abtn abtn-ready">✅ Tayyor</button>
+                        {% elif s == 'ready' %}
+                            <button type="submit" name="status" value="delivered" class="abtn abtn-deliver">🚀 Yetkazildi</button>
+                        {% elif s == 'delivered' %}
+                            <button type="submit" name="status" value="completed" class="abtn abtn-complete">🏁 Yakunlash</button>
+                        {% endif %}
+                        <button type="submit" name="status" value="cancelled" class="abtn abtn-cancel"
+                            onclick="return confirm('Bekor qilasizmi?')">✕</button>
+                    </div>
+                </form>
+                {% else %}
+                    <span class="ocard-done-tag {% if s == 'completed' %}tag-completed{% else %}tag-cancelled{% endif %}">
+                        {% if s == 'completed' %}✓ Yakunlangan{% else %}✕ Bekor qilingan{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endwith %}
+
+        {% empty %}
+        <div style="grid-column:1/-1; text-align:center; padding:4rem 2rem; color:#94a3b8;">
+            <div style="font-size:3.5rem; margin-bottom:1rem;">📭</div>
+            <p style="font-size:1.1rem; font-weight:600;">Buyurtmalar yo'q</p>
+        </div>
+        {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

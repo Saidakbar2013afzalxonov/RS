@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Kategoriya{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container" style="max-width: 560px;">
+        <h1 class="font-bold mb-3">Kategoriya</h1>
+        <div class="card card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Saqlash</button>
+                <a href="{% url 'menu:manage' %}" class="btn btn-secondary">Orqaga</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

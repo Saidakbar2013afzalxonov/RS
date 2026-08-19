@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Direktor paneli{% endblock %}
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+    <div class="main-content">
+        <div class="dashboard-header">
+            <h1 class="font-bold" style="font-size: 1.75rem;">Boshqaruv paneli</h1>
+            <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-secondary btn-sm" target="_blank">Menyuni ko'rish →</a>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-card primary">
+                <div class="stat-value">{{ stats.total_orders }}</div>
+                <div class="stat-label">Bugungi buyurtmalar</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.revenue|floatformat:0 }}</div>
+                <div class="stat-label">Bugungi daromad (so'm)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.pending }}</div>
+                <div class="stat-label">Kutilmoqda</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.preparing }}</div>
+                <div class="stat-label">Tayyorlanmoqda</div>
+            </div>
+        </div>
+
+        <div class="card card-body mb-3">
+            <div class="flex-between mb-2" style="gap:1rem; flex-wrap:wrap;">
+                <h2 class="font-bold" style="font-size:1.15rem;">Haftalik hisobot</h2>
+                <span class="text-muted" style="font-size:0.85rem;">Oxirgi 7 kun</span>
+            </div>
+            <div class="weekly-summary-grid">
+                <div class="weekly-box">
+                    <div class="weekly-label">Buyurtmalar</div>
+                    <div class="weekly-value">{{ weekly_summary.orders }}</div>
+                </div>
+                <div class="weekly-box">
+                    <div class="weekly-label">Daromad</div>
+                    <div class="weekly-value">{{ weekly_summary.revenue|floatformat:0 }} so'm</div>
+                </div>
+                <div class="weekly-box">
+                    <div class="weekly-label">O'rtacha chek</div>
+                    <div class="weekly-value">{{ weekly_summary.avg_check|floatformat:0 }} so'm</div>
+                </div>
+            </div>
+            <div class="weekly-bars mt-3">
+                {% for d in weekly_points %}
+                <div class="weekly-bar-item">
+                    <div class="weekly-bar-track">
+                        <div class="weekly-bar-fill" style="height:{% if d.orders > 0 %}{{ d.orders|add:1 }}0{% else %}4{% endif %}px;"></div>
+                    </div>
+                    <div class="weekly-bar-day">{{ d.day }}</div>
+                    <div class="weekly-bar-orders">{{ d.orders }} ta</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <h2 class="font-bold mb-2">So'nggi buyurtmalar</h2>
+        <div class="card">
+            {% for order in recent_orders %}
+            <div style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--gray-100); display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>#{{ order.order_number }}</strong>
+                    <span class="text-muted"> • {{ order.total|floatformat:0 }} so'm</span>
+                </div>
+                <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+            </div>
+            {% empty %}
+            <div class="empty-state"><p>Buyurtmalar yo'q</p></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

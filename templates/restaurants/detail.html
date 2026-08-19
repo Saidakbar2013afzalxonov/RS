@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ restaurant.name }}{% endblock %}
+{% block content %}
+<div class="restaurant-hero" style="--theme: {{ restaurant.theme_color|default:'#E85D04' }};">
+    <div class="container">
+        <a href="{% url 'restaurants:list' %}" class="back-link-light">← Restoranlar</a>
+        <div class="flex-between restaurant-hero-inner">
+            <div>
+                <h1>{{ restaurant.name }}</h1>
+                <p class="restaurant-meta">{{ restaurant.address }}, {{ restaurant.city }}</p>
+                <div class="flex gap-2 mt-2">
+                    <span class="rating">★ {{ restaurant.average_rating|floatformat:1 }} ({{ restaurant.total_reviews }} sharh)</span>
+                    <span class="restaurant-meta">📞 {{ restaurant.phone }}</span>
+                    <span class="restaurant-meta">🕐 {{ restaurant.opening_time|time:"H:i" }} – {{ restaurant.closing_time|time:"H:i" }}</span>
+                </div>
+            </div>
+            <div class="restaurant-actions">
+                {% if user.is_restaurant_admin %}
+                    {% if restaurant.owner == user %}
+                    <a href="{% url 'menu:manage' %}" class="btn btn-primary btn-lg">📋 Menyuni boshqarish</a>
+                    <a href="{% url 'restaurants:admin_dashboard' %}" class="btn btn-secondary">Panel</a>
+                    {% else %}
+                    <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-secondary btn-lg">Menyuni ko'rish</a>
+                    {% endif %}
+                {% elif user.is_chef %}
+                    <a href="{% url 'restaurants:chef_dashboard' %}" class="btn btn-primary btn-lg">🍳 Oshxona paneli</a>
+                {% else %}
+                    <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-primary btn-lg">🍽 Menyudan buyurtma</a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'orders:reservation' restaurant.slug %}" class="btn btn-secondary">📅 Bron qilish</a>
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}?next={% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-secondary">Kirish</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="page">
+    <div class="container">
+        {% if restaurant.description %}
+        <p class="restaurant-desc mb-4">{{ restaurant.description }}</p>
+        {% endif %}
+
+        {% if popular_items %}
+        <h2 class="font-bold mb-3">⭐ Mashhur taomlar</h2>
+        <div class="grid grid-4 mb-4">
+            {% for item in popular_items %}
+            <div class="card card-body popular-item-card">
+                <h4 class="font-bold">{{ item.name }}</h4>
+                <p class="text-primary font-bold mt-1">{{ item.price|floatformat:0 }} so'm</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if reviews %}
+        <h2 class="font-bold mb-3">💬 Sharhlar</h2>
+        <div class="grid grid-2 mb-4">
+            {% for review in reviews %}
+            <div class="card card-body">
+                <div class="flex-between">
+                    <strong>{{ review.customer.first_name|default:review.customer.username }}</strong>
+                    <span class="rating">★ {{ review.rating }}</span>
+                </div>
+                <p class="text-muted mt-1">{{ review.comment|truncatewords:30 }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if user.is_authenticated and user.is_customer %}
+        <a href="{% url 'orders:review' restaurant.slug %}" class="btn btn-secondary">✍️ Sharh qoldirish</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Oshpazlar{% endblock %}
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+    <div class="main-content">
+        <h1 class="font-bold mb-3">Oshpazlar</h1>
+        <div class="card card-body mb-3">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Oshpaz username</label>
+                    <input type="text" name="username" class="form-input" placeholder="oshpaz_username">
+                </div>
+                <button type="submit" class="btn btn-primary">Qo'shish</button>
+            </form>
+        </div>
+        <div class="grid grid-2">
+            {% for s in staff %}
+            <div class="card card-body flex-between">
+                <div>
+                    <strong>{{ s.user.get_full_name|default:s.user.username }}</strong>
+                    <p class="text-muted">{{ s.user.email }}</p>
+                </div>
+                <span class="badge {% if s.is_active %}badge-tag{% endif %}">{% if s.is_active %}Faol{% else %}Nofaol{% endif %}</span>
+            </div>
+            {% empty %}
+            <p class="text-muted">Oshpazlar yo'q</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

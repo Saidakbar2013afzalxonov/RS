@@ -1,0 +1,50 @@
+<div class="menu-item">
+    {% if item.image %}
+    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="menu-item-image">
+    {% else %}
+    <div class="menu-item-image menu-item-placeholder">🍽</div>
+    {% endif %}
+    <div class="menu-item-info">
+        <div class="menu-item-name">
+            {{ item.name }}
+            {% if item.is_popular %}<span class="badge badge-popular">Mashhur</span>{% endif %}
+            {% if item.is_new %}<span class="badge badge-new">Yangi</span>{% endif %}
+        </div>
+        <p class="menu-item-desc">{{ item.description|truncatewords:20 }}</p>
+        <div class="flex gap-2" style="flex-wrap: wrap;">
+            {% for tag in item.get_diet_tags_list %}
+            <span class="badge badge-tag">{{ tag }}</span>
+            {% endfor %}
+            <span class="text-muted" style="font-size: 0.8rem;">⏱ {{ item.prep_time }} daq</span>
+        </div>
+    </div>
+    <div class="menu-item-actions">
+        <div class="menu-item-price">{{ item.price|floatformat:0 }} so'm</div>
+
+        {% if can_order %}
+            {% if user.is_authenticated %}
+            <button type="button" class="btn btn-ghost btn-sm btn-favorite {% if item.id in favorite_ids %}active{% endif %}"
+                    data-url="{% url 'menu:toggle_favorite' item.id %}">
+                {% if item.id in favorite_ids %}❤️{% else %}🤍{% endif %}
+            </button>
+            {% endif %}
+            <form method="post" action="{% url 'orders:cart' restaurant.slug %}" class="menu-add-form">
+                {% csrf_token %}
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <input type="hidden" name="action" value="add">
+                <div class="menu-qty-row">
+                    <button type="button" class="btn-qty-minus" onclick="changeQty(this,-1)">−</button>
+                    <input type="number" name="quantity" value="1" min="1" max="20" class="menu-qty-input" readonly>
+                    <button type="button" class="btn-qty-plus" onclick="changeQty(this,1)">+</button>
+                </div>
+                {% if user.is_authenticated %}
+                <button type="submit" class="btn btn-primary btn-sm btn-add-cart">Savatchaga</button>
+                {% else %}
+                <a href="{% url 'accounts:login' %}?next={% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-primary btn-sm">Kirish</a>
+                {% endif %}
+            </form>
+        {% else %}
+            <span class="badge badge-tag">Faqat ko'rish</span>
+        {% endif %}
+    </div>
+</div>

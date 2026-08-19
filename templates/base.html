@@ -1,0 +1,135 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Restaurant System{% endblock %} | RS</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% if user.is_restaurant_admin %}role-admin{% elif user.is_chef %}role-chef{% elif user.is_customer %}role-customer{% endif %}">
+
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <!-- Chap: logo + rol bo'yicha havolalar -->
+            <div class="navbar-left">
+                <a href="{% if user.is_restaurant_admin %}{% url 'restaurants:admin_dashboard' %}{% elif user.is_chef %}{% url 'restaurants:chef_dashboard' %}{% else %}{% url 'core:home' %}{% endif %}" class="logo">
+                    <div class="logo-icon">🍽</div>
+                    <span>RS</span>
+                </a>
+                <div class="nav-links">
+                    {% if user.is_authenticated %}
+                        {% if user.is_restaurant_admin %}
+                            {% if has_restaurant %}
+                            <a href="{% url 'restaurants:admin_dashboard' %}" class="nav-link">📊 Panel</a>
+                            <a href="{% url 'menu:manage' %}" class="nav-link">📋 Menyu</a>
+                            <a href="{% url 'orders:admin_orders' %}" class="nav-link">🛒 Buyurtmalar</a>
+                            <a href="{% url 'restaurants:analytics' %}" class="nav-link">📈 Analitika</a>
+                            {% else %}
+                            <a href="{% url 'restaurants:create' %}" class="nav-link">🏪 Restoran yaratish</a>
+                            {% endif %}
+                        {% elif user.is_chef %}
+                            <a href="{% url 'restaurants:chef_dashboard' %}" class="nav-link">🍳 Oshxona</a>
+                            <a href="{% url 'restaurants:chef_dashboard' %}?view=ready" class="nav-link">✅ Tayyorlar</a>
+                            <a href="{% url 'restaurants:chef_dashboard' %}?view=done" class="nav-link">📚 Tarix</a>
+                        {% else %}
+                            <a href="{% url 'restaurants:list' %}" class="nav-link">🏪 Restoranlar</a>
+                            <a href="{% url 'orders:history' %}" class="nav-link">📦 Buyurtmalarim</a>
+                            <a href="{% url 'orders:favorites' %}" class="nav-link">❤️ Sevimlilar</a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'restaurants:list' %}" class="nav-link">🏪 Restoranlar</a>
+                        <a href="{% url 'core:about' %}" class="nav-link">ℹ️ Biz haqimizda</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- O'ng: savatcha + profil + chiqish -->
+            <div class="navbar-right">
+                {% if user.is_authenticated %}
+                    {% if user.is_chef %}
+                        <a href="{% url 'restaurants:chef_dashboard' %}" class="btn btn-panel-back btn-sm">
+                            ← Panelga qaytish
+                        </a>
+                    {% elif user.is_restaurant_admin and has_restaurant %}
+                        <a href="{% url 'restaurants:admin_dashboard' %}" class="btn btn-panel-back btn-sm">
+                            ← Panelga qaytish
+                        </a>
+                    {% endif %}
+
+                    {% if user.is_authenticated and user.is_customer %}
+                        <a href="{% if cart_count and cart_restaurant_slug %}{% url 'orders:cart' cart_restaurant_slug %}{% else %}#{% endif %}" class="nav-cart-btn" title="Savatcha" id="nav-cart-link" {% if not cart_count %}style="display:none;"{% endif %}>
+                            <span class="nav-cart-icon">🛒</span>
+                            <span class="nav-cart-label">Savatcha</span>
+                            <span class="count" id="nav-cart-count">{{ cart_count|default:0 }}</span>
+                        </a>
+                    {% endif %}
+
+                    <a href="{% url 'orders:notifications' %}" class="nav-notif-btn" title="Xabarlar">
+                        <span class="nav-notif-icon">🔔</span>
+                        {% if unread_notifications > 0 %}
+                        <span class="nav-notif-count">{{ unread_notifications }}</span>
+                        {% endif %}
+                    </a>
+
+                    <a href="{% url 'accounts:profile' %}" class="nav-profile-corner" title="Profilim">
+                        <span class="nav-profile-avatar">
+                            {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" alt="">
+                            {% else %}
+                            {{ user.first_name|default:user.username|slice:":1"|upper }}
+                            {% endif %}
+                        </span>
+                        <span class="nav-profile-label">Profilim</span>
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-sm">Kirish</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Ro'yxatdan o'tish</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="grid grid-3" style="margin-bottom: 2rem;">
+                <div>
+                    <div class="logo" style="color: white; margin-bottom: 1rem;">
+                        <div class="logo-icon">🍽</div>
+                        <span>Restaurant System</span>
+                    </div>
+                    <p>Restoranlar uchun zamonaviy menyu va buyurtma tizimi</p>
+                </div>
+                <div>
+                    <h4 style="color: white; margin-bottom: 1rem;">Havolalar</h4>
+                    <p><a href="{% url 'restaurants:list' %}">Restoranlar</a></p>
+                    <p><a href="{% url 'core:about' %}">Biz haqimizda</a></p>
+                </div>
+                <div>
+                    <h4 style="color: white; margin-bottom: 1rem;">Rollar</h4>
+                    <p>Direktor • Oshpaz • Mijoz</p>
+                </div>
+            </div>
+            <p class="text-center text-muted" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem;">
+                © 2026 Restaurant System. Barcha huquqlar himoyalangan.
+            </p>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

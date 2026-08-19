@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Bosh sahifa{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-content">
+        <h1>Restoran buyurtmalari — oson va zamonaviy</h1>
+        <p>Ko'p restoranlar uchun professional menyu tizimi. Mijozlar buyurtma bersin, oshpazlar tayyorlasin, direktorlar boshqarsin.</p>
+        <div class="hero-actions">
+            <a href="{% url 'restaurants:list' %}" class="btn btn-primary btn-lg">Restoranlarni ko'rish</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-secondary btn-lg" style="background: rgba(255,255,255,0.15); color: white; border-color: rgba(255,255,255,0.3);">Boshlash</a>
+        </div>
+    </div>
+</section>
+
+<section class="page">
+    <div class="container">
+        {% if featured %}
+        <h2 class="font-bold mb-3" style="font-size: 1.75rem;">Tavsiya etilgan restoranlar</h2>
+        <div class="grid grid-3 mb-4">
+            {% for r in featured %}
+            <a href="{% url 'restaurants:detail' r.slug %}" class="card restaurant-card">
+                {% if r.cover_image %}
+                <img src="{{ r.cover_image.url }}" alt="{{ r.name }}" class="card-image">
+                {% else %}
+                <div class="card-image" style="background: linear-gradient(135deg, {{ r.theme_color }}, #333); display: flex; align-items: center; justify-content: center; font-size: 3rem;">🍴</div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="flex-between mb-2">
+                        <h3 class="font-bold">{{ r.name }}</h3>
+                        <span class="rating">★ {{ r.average_rating|floatformat:1 }}</span>
+                    </div>
+                    <p class="text-muted" style="font-size: 0.9rem;">{{ r.city }} • {{ r.address|truncatewords:5 }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <h2 class="font-bold mb-3" style="font-size: 1.75rem;">Barcha restoranlar</h2>
+        <div class="grid grid-3">
+            {% for r in restaurants %}
+            <a href="{% url 'restaurants:detail' r.slug %}" class="card restaurant-card">
+                {% if r.logo %}
+                <img src="{{ r.logo.url }}" alt="{{ r.name }}" class="card-image">
+                {% else %}
+                <div class="card-image" style="background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 2.5rem;">🏪</div>
+                {% endif %}
+                <div class="card-body">
+                    <h3 class="font-bold">{{ r.name }}</h3>
+                    <p class="text-muted mt-1">{{ r.city }}</p>
+                    <span class="rating mt-2">★ {{ r.average_rating|floatformat:1 }} ({{ r.total_reviews }})</span>
+                </div>
+            </a>
+            {% empty %}
+            <p class="text-muted">Hozircha restoranlar yo'q. Direktor sifatida ro'yxatdan o'ting!</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section style="background: white; padding: 4rem 0;">
+    <div class="container">
+        <h2 class="text-center font-bold mb-4" style="font-size: 1.75rem;">Uchta rol — bitta tizim</h2>
+        <div class="grid grid-3">
+            <div class="card card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">👔</div>
+                <h3 class="font-bold mb-2">Direktor</h3>
+                <p class="text-muted">Menyu, stollar, oshpazlar, analitika va buyurtmalarni boshqaring</p>
+            </div>
+            <div class="card card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">👨‍🍳</div>
+                <h3 class="font-bold mb-2">Oshpaz</h3>
+                <p class="text-muted">Oshxona ekranida buyurtmalarni ko'ring va holatini yangilang</p>
+            </div>
+            <div class="card card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+                <h3 class="font-bold mb-2">Mijoz</h3>
+                <p class="text-muted">Menyudan buyurtma bering, kuzatib boring, sharh qoldiring</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

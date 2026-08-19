@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Sevimlilar{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container">
+        <h1 class="font-bold mb-3">Sevimli taomlar</h1>
+        <div class="grid grid-2">
+            {% for fav in favorites %}
+            <div class="card card-body flex-between">
+                <div>
+                    <strong>{{ fav.menu_item.name }}</strong>
+                    <p class="text-muted">{{ fav.menu_item.category.restaurant.name }}</p>
+                    <span class="text-primary font-bold">{{ fav.menu_item.price|floatformat:0 }} so'm</span>
+                </div>
+                <a href="{% url 'menu:restaurant_menu' fav.menu_item.category.restaurant.slug %}" class="btn btn-primary btn-sm">Menyu</a>
+            </div>
+            {% empty %}
+            <div class="empty-state" style="grid-column: 1/-1;">
+                <div class="empty-state-icon">❤️</div>
+                <p>Sevimli taomlar yo'q</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

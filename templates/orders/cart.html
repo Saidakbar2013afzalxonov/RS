@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Savatcha{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container" style="max-width: 720px;">
+        <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="back-link">← Menyuga qaytish</a>
+        <h1 class="font-bold mb-1">Savatcha</h1>
+        <p class="text-muted mb-3">{{ restaurant.name }}</p>
+
+        {% if cart %}
+        <div class="card cart-card mb-3">
+            {% for item in cart %}
+            <div class="cart-item-row">
+                <div class="cart-item-info">
+                    <strong>{{ item.item.name }}</strong>
+                    <p class="text-muted">{{ item.price|floatformat:0 }} so'm × {{ item.quantity }}</p>
+                </div>
+                <div class="cart-item-right">
+                    <strong class="text-primary">{{ item.subtotal|floatformat:0 }} so'm</strong>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="remove">
+                        <input type="hidden" name="item_id" value="{{ item.item.id }}">
+                        <button type="submit" class="btn btn-ghost btn-sm" title="O'chirish">🗑</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            <div class="cart-total-row">
+                <strong style="font-size: 1.2rem;">Jami:</strong>
+                <strong class="text-primary" style="font-size: 1.5rem;">{{ cart.total|floatformat:0 }} so'm</strong>
+            </div>
+        </div>
+        <div class="cart-actions">
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="clear">
+                <button type="submit" class="btn btn-ghost btn-sm">Savatchani tozalash</button>
+            </form>
+            <div class="flex gap-2">
+                <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-secondary">+ Yana qo'shish</a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'orders:checkout' restaurant.slug %}" class="btn btn-primary btn-lg">Buyurtma berish →</a>
+                {% else %}
+                <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' restaurant.slug %}" class="btn btn-primary btn-lg">Kirish va buyurtma</a>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🛒</div>
+            <p>Savatchangiz bo'sh</p>
+            <a href="{% url 'menu:restaurant_menu' restaurant.slug %}" class="btn btn-primary mt-3">Menyuga o'tish</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Buyurtmalarim{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="container">
+        <h1 class="font-bold mb-3">Buyurtmalar tarixi</h1>
+        {% for order in orders %}
+        <div class="card mb-2">
+            <div class="card-body flex-between">
+                <div>
+                    <strong>#{{ order.order_number }}</strong> — {{ order.restaurant.name }}
+                    <p class="text-muted">{{ order.created_at|date:"d.m.Y H:i" }} • {{ order.total|floatformat:0 }} so'm</p>
+                </div>
+                <div class="flex gap-2 align-center">
+                    <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    <a href="{% url 'orders:track' order.order_number %}" class="btn btn-ghost btn-sm">Kuzatish</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📦</div>
+            <p>Hali buyurtmalar yo'q</p>
+            <a href="{% url 'restaurants:list' %}" class="btn btn-primary mt-3">Restoranlarni ko'rish</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

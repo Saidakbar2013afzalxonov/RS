@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Restoran tahrirlash{% endblock %}
+{% block content %}
+<div class="layout-with-sidebar">
+    {% include 'restaurants/_admin_sidebar.html' %}
+    <div class="main-content">
+        <h1 class="font-bold mb-3">Restoran sozlamalari</h1>
+        <div class="card card-body" style="max-width: 640px;">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Saqlash</button>
+                <a href="{% url 'restaurants:admin_dashboard' %}" class="btn btn-secondary">Orqaga</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
